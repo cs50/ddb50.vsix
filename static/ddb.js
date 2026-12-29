@@ -36,6 +36,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     window.addEventListener('message', event => {
+
+        // Any frame in the VS Code window (e.g., another extension's webview) can post messages
+        // here; VS Code delivers the extension's own from a frame with this webview's origin
+        if (event.origin !== window.origin) {
+            return;
+        }
+
         const message = event.data;
         switch (message.command) {
 
@@ -57,17 +64,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 break;
 
             case 'delta_update':
-                const ddbChatMessage = document.querySelector(`#id-${message.id}`);
+
+                // Markdown rendered to HTML by the extension
+                const html = DOMPurify.sanitize(message.content);
+                const ddbChatMessage = document.getElementById(`id-${message.id}`);
                 if (ddbChatMessage === null) {
 
                     // Recreate ddb chat message
                     textarea.setAttribute('disabled', 'disabled');
                     addMessage({ id: message.id, text: "", fromDuck: true }, askGpt = false);
-
-                    // Markdown render
-                    document.querySelector(`#id-${message.id}`).innerHTML = message.content;
+                    document.getElementById(`id-${message.id}`).innerHTML = html;
                 } else {
-                    ddbChatMessage.innerHTML = message.content;
+                    ddbChatMessage.innerHTML = html;
                     chatText.scrollTop = chatText.scrollHeight;
                 }
                 break;
@@ -127,10 +135,13 @@ document.addEventListener('DOMContentLoaded', () => {
             `<div class="ddbChat ${fromDuck ? 'ddbChat-Duck' : 'ddbChat-User'}">
                 <span class="ddbChatBorder ${fromDuck ? 'ddbChatBorder-Duck' : 'ddbChatBorder-User'}"></span>
                 <span class="ddbAuthorName"><b>${(fromDuck ? 'ddb' : 'you')}</b></span>
-                <span id="id-${id}" class="ddbChatMessage">${fromDuck && askGpt ? '...' : fromDuck ? md.render(text) : `<pre style="background-color: transparent; margin: 0; padding: 0; font-family: inherit; font-size: inherit; white-space: pre-wrap;">${md.utils.escapeHtml(text)}</pre>`}</span>
+                <span class="ddbChatMessage">${fromDuck && askGpt ? '...' : fromDuck ? md.render(text) : `<pre style="background-color: transparent; margin: 0; padding: 0; font-family: inherit; font-size: inherit; white-space: pre-wrap;">${md.utils.escapeHtml(text)}</pre>`}</span>
             </div>`;
         const parser = new DOMParser();
         const doc = parser.parseFromString(message, 'text/html');
+
+        // Set the id as a property, not in the markup above, so that it cannot inject HTML
+        doc.querySelector('.ddbChatMessage').id = `id-${id}`;
         const chatText = document.querySelector('#ddbChatText');
         chatText.appendChild(doc.body.firstChild);
         chatText.scrollTop = chatText.scrollHeight;

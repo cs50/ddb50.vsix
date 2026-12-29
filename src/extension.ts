@@ -551,6 +551,9 @@ class DDBViewProvider implements vscode.WebviewViewProvider {
         }
         const markdownItUri = webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, `static/vendor/markdown-it/markdown-it.min.js`));
 
+        // Loaded from node_modules, not vendored, so that Dependabot flags sanitizer bypasses
+        const domPurifyUri = webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, `node_modules/dompurify/dist/purify.min.js`));
+
         let fontSize: number | undefined = vscode.workspace.getConfiguration().get('editor.fontSize');
         fontSize !== undefined ? fontSize : 12;
 
@@ -583,6 +586,7 @@ class DDBViewProvider implements vscode.WebviewViewProvider {
                 <script src="${bootstrapScriptUri}"></script>
                 <script src="${highlightjsUri}"></script>
                 <script src="${markdownItUri}"></script>
+                <script src="${domPurifyUri}"></script>
                 <script src="${scriptUri}"></script>
             </html>
         `;
