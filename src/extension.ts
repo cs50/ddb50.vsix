@@ -554,8 +554,8 @@ class DDBViewProvider implements vscode.WebviewViewProvider {
         // Loaded from node_modules, not vendored, so that Dependabot flags sanitizer bypasses
         const domPurifyUri = webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, `node_modules/dompurify/dist/purify.min.js`));
 
-        let fontSize: number | undefined = vscode.workspace.getConfiguration().get('editor.fontSize');
-        fontSize !== undefined ? fontSize : 12;
+        // VS Code does not check a setting's type, so convert it before writing it into the page
+        const fontSize = Number(vscode.workspace.getConfiguration().get('editor.fontSize')) || 12;
 
         return `
             <!DOCTYPE html>
